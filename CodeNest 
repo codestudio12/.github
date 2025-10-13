@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>CodeNest — Project Studio</title>
+  <style>
+    /* CodeNest+ (modernized) */
+    :root{--bg:#0f1724;--card:#0b1220;--muted:#94a3b8;--accent:#7c3aed;--accent-2:#06b6d4;--text:#e6eef8}
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;background:linear-gradient(180deg,#071126 0%, #07142a 100%);color:var(--text)}
+    header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid rgba(255,255,255,0.03)}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;font-weight:700}
+    h1{margin:0;font-size:18px}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+    button, .btn{background:var(--accent);border:none;padding:8px 12px;border-radius:10px;color:white;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06)}
+    main{padding:18px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:12px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,0.03)}
+    .card h3{margin:0 0 8px 0;font-size:15px}
+    .meta{font-size:12px;color:var(--muted)}
+    .editor{margin-top:14px;background:#04060a;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.02)}
+    textarea{width:100%;height:220px;background:transparent;border:none;color:inherit;resize:vertical;font-family:monospace;font-size:13px}
+    .row{display:flex;gap:8px}
+    footer{padding:12px 20px;color:var(--muted);font-size:13px;border-top:1px solid rgba(255,255,255,0.03);display:flex;justify-content:space-between;align-items:center}
+    .small{font-size:12px;color:var(--muted)}
+    .icon{font-size:16px}
+    /* Toast */
+    #toast{position:fixed;right:16px;bottom:16px;background:rgba(0,0,0,0.7);color:white;padding:10px 14px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,0.5);display:none;z-index:9999}
+    /* responsive */
+    @media (max-width:640px){header{padding:12px}main{padding:12px} .controls{gap:6px}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">CN</div>
+      <div>
+        <h1 id="studioTitle">CodeNest</h1>
+        <p class="lead">Tempat menyimpan ide dan potongan kode — simpan langsung ke penyimpanan HP.</p>
+      </div>
+    </div>
+
+    <div class="controls" role="toolbar" aria-label="toolbar">
+      <button id="newProjectBtn" class="btn" title="New Project">📁 New</button>
+      <button id="saveBtn" class="btn" title="Save to file">💾 Save</button>
+      <button id="importBtn" class="btn ghost" title="Open project file">📂 Import</button>
+      <button id="exportBtn" class="btn ghost" title="Export JSON (download)">📤 Export JSON</button>
+      <button id="clearBtn" class="btn ghost" title="Clear all local projects">🧹 Clear</button>
+      <button id="themeToggle" class="btn ghost" title="Toggle theme">🌙</button>
+    </div>
+  </header>
+
+  <main>
+    <section style="display:flex;align-items:flex-start;gap:18px;flex-wrap:wrap">
+      <div style="flex:1;min-width:280px;max-width:420px">
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+          <input id="projectName" placeholder="Nama project..." style="flex:1;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit" />
+          <button id="newFileInProjectBtn" class="btn ghost" title="Tambah file teks ke project">+file</button>
+        </div>
+
+        <div style="font-weight:700;margin-bottom:6px">Projects</div>
+        <div class="small">Klik nama project untuk buka, tekan Save untuk simpan ke file (HP)</div>
+        <div id="projectsList" style="margin-top:10px"></div>
+      </div>
+
+      <div style="flex:2;min-width:300px">
+        <div class="editor" aria-live="polite">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+            <strong id="currentProjectTitle">(no project)</strong>
+            <div class="small" id="projectMeta">—</div>
+          </div>
+
+          <div style="margin-bottom:8px">
+            <input id="fileNameInput" placeholder="Nama file (example: index.html)" style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit" />
+          </div>
+
+          <textarea id="fileContent" placeholder="Isi file..."></textarea>
+
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button id="addOrUpdateFileBtn" class="btn">Save file</button>
+            <button id="downloadFileBtn" class="btn ghost">⬇️ Download file</button>
+            <button id="renameProjectBtn" class="btn ghost">✏️ Rename project</button>
+            <button id="deleteProjectBtn" class="btn danger" style="background:#ef4444">🗑️ Delete project</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid" id="projectsGrid" style="margin-top:16px"></div>
+  </main>
+
+  <footer>
+    <div>Made with ♥ — CodeNest</div>
+    <div class="small">Dilarang perjualbelikan • Dilarang rename nama yang ada</div>
+  </footer>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/*
+  CodeNest+ External Save (Mode B)
+  - Saves each project to a separate file on device (File System Access API)
+  - Fallback: downloads file (if API not available)
+  - Stores mapping projectId -> handle in IndexedDB (so subsequent Saves can overwrite same file)
+  - Visible note: Dilarang perjualbelikan; Dilarang rename nama yang ada
+*/
+
+/* -------------------------
+   Minimal IndexedDB helpers
+   ------------------------- */
+function idbOpen(dbName='codenest-db', store='handles') {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(dbName, 1);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(store)) db.createObjectStore(store);
+    };
+    req.onsuccess = (e) => resolve({ db: e.target.result, store });
+    req.onerror = (e) => reject(e);
+  });
+}
+function idbPut(key, value) {
+  return idbOpen().then(({db, store}) => new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readwrite'); const os = tx.objectStore(store);
+    os.put(value, key);
+    tx.oncomplete = ()=>{ db.close(); res(true) };
+    tx.onerror = (e)=>{ db.close(); rej(e) };
+  }));
+}
+function idbGet(key) {
+  return idbOpen().then(({db, store}) => new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readonly'); const os = tx.objectStore(store);
+    const rq = os.get(key);
+    rq.onsuccess = ()=>{ db.close(); res(rq.result) };
+    rq.onerror = (e)=>{ db.close(); rej(e) };
+  }));
+}
+function idbDelete(key){ return idbOpen().then(({db, store}) => new Promise((res, rej) => {
+  const tx = db.transaction(store, 'readwrite'); const os = tx.objectStore(store);
+  const rq = os.delete(key);
+  tx.oncomplete = ()=>{ db.close(); res(true) };
+  tx.onerror = (e)=>{ db.close(); rej(e) };
+}));}
+
+/* -------------------------
+   App state
+   ------------------------- */
+const LS_KEY = 'codenest:v1_simple';
+let state = { projects: [] }; // each project: { id, name, files: [{name,content}], fileHandleId? }
+let current = { projectId: null, editingFileIndex: null };
+
+/* -------------------------
+   Utilities
+   ------------------------- */
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function toast(msg, time=2500){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.display='block';
+  clearTimeout(t._to); t._to = setTimeout(()=>{ t.style.display='none' }, time);
+}
+function saveStateLocal(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){ console.error('local save', e) } }
+function loadStateLocal(){ const raw = localStorage.getItem(LS_KEY); if(raw){ try{ state = JSON.parse(raw) }catch(e){ state = {projects:[]} } } }
+
+/* -------------------------
+   File System Access helpers
+   ------------------------- */
+const supportsFileSystem = !!window.showSaveFilePicker && !!window.showOpenFilePicker;
+
+async function saveProjectToFile(project){
+  // Each project stored as a separate JSON file.
+  // We try to get stored handle from IndexedDB (key: project.id).
+  try {
+    if(supportsFileSystem){
+      let handle = await idbGet(project.id);
+      if(handle && handle.name){ /* handle stored via structured clone */ }
+      // Note: structured-clone of file handles is supported in browsers that implement it.
+      if(!handle){
+        // Ask user where to save (suggest a filename)
+        const opts = { suggestedName: (project.name||'project') + '.json', types:[{description:'JSON', accept:{'application/json':['.json']}}] };
+        handle = await window.showSaveFilePicker(opts);
+        // store it
+        await idbPut(project.id, handle);
+      }
+      // write file
+      const writable = await handle.createWritable();
+      await writable.write(JSON.stringify({ projectName: project.name, files: project.files }, null, 2));
+      await writable.close();
+      toast('✅ Saved to file');
+      return true;
+    }else{
+      // fallback: download file
+      const blob = new Blob([JSON.stringify({ projectName: project.name, files: project.files }, null, 2)], {type:'application/json'});
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = (project.name||'project') + '.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
+      toast('✅ Downloaded JSON (no File System API)');
+      return true;
+    }
+  } catch(err){
+    console.error('saveProjectToFile', err);
+    toast('Error saat menyimpan: ' + (err.message || err));
+    return false;
+  }
+}
+
+async function importProjectFromFileHandle(fileHandle){
+  // given a FileSystemFileHandle or File object, read and import
+  try {
+    if(fileHandle.getFile){ // handle
+      const file = await fileHandle.getFile();
+      const text = await file.text();
+      const obj = JSON.parse(text);
+      if(obj.files){
+        // create project
+        const p = { id: uid(), name: obj.projectName || 'Imported Project', files: Object.keys(obj.files).map(n=>({name:n,content:obj.files[n]})) };
+        state.projects.unshift(p);
+        // if we have handle, associate it
+        if(supportsFileSystem){
+          await idbPut(p.id, fileHandle);
+        }
+        saveStateLocal(); renderAll();
+        toast('✅ Import berhasil');
+      } else {
+        toast('Format JSON tidak dikenali');
+      }
+    } else {
+      // plain File (from input)
+      const text = await fileHandle.text();
+      const obj = JSON.parse(text);
+      if(obj.files){
+        const p = { id: uid(), name: obj.projectName || 'Imported Project', files: Object.keys(obj.files).map(n=>({name:n,content:obj.files[n]})) };
+        state.projects.unshift(p);
+        saveStateLocal(); renderAll();
+        toast('✅ Import berhasil');
+      } else toast('Format JSON tidak dikenali');
+    }
+  } catch(e){ console.error(e); toast('Import gagal: ' + (e.message || e)); }
+}
+
+/* -------------------------
+   UI & operations
+   ------------------------- */
+function renderProjectsList(){
+  const container = document.getElementById('projectsList');
+  container.innerHTML = '';
+  state.projects.forEach(p=>{
+    const el = document.createElement('div');
+    el.style.padding='8px'; el.style.borderRadius='8px'; el.style.cursor='pointer';
+    el.style.border='1px solid rgba(255,255,255,0.03)'; el.style.marginBottom='8px';
+    el.innerHTML = `<div style="font-weight:700">${escapeHtml(p.name)}</div><div style="font-size:12px;color:var(--muted)">${p.files.length} file</div>`;
+    el.addEventListener('click', ()=> openProject(p.id));
+    container.appendChild(el);
+  });
+
+  // grid preview (small)
+  const grid = document.getElementById('projectsGrid');
+  grid.innerHTML = '';
+  state.projects.forEach(p=>{
+    const card = document.createElement('div'); card.className='card';
+    const h = document.createElement('h3'); h.textContent = p.name;
+    const meta = document.createElement('div'); meta.className='meta'; meta.textContent = `${p.files.length} file`;
+    const actions = document.createElement('div'); actions.style.marginTop='10px';
+    const openBtn = document.createElement('button'); openBtn.className='btn ghost'; openBtn.textContent='Open'; openBtn.addEventListener('click', ()=> openProject(p.id));
+    const saveBtn = document.createElement('button'); saveBtn.className='btn'; saveBtn.textContent='Save file'; saveBtn.addEventListener('click', ()=> onSaveProjectClick(p.id));
+    const delBtn = document.createElement('button'); delBtn.className='btn ghost'; delBtn.textContent='Delete'; delBtn.addEventListener('click', ()=> { if(confirm('Hapus project?')) { deleteProject(p.id); }});
+    actions.appendChild(openBtn); actions.appendChild(saveBtn); actions.appendChild(delBtn);
+    card.appendChild(h); card.appendChild(meta); card.appendChild(actions);
+    grid.appendChild(card);
+  });
+
+  document.getElementById('count')?.textContent = `${state.projects.length} project${state.projects.length===1?'':'s'}`;
+}
+
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, (m)=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[m]); }
+
+function openProject(id){
+  const p = state.projects.find(x=>x.id===id); if(!p) return;
+  current.projectId = id; current.editingFileIndex = p.files.length?0:null;
+  document.getElementById('currentProjectTitle').textContent = p.name;
+  document.getElementById('projectMeta').textContent = `${p.files.length} file`;
+  document.getElementById('projectName').value = p.name;
+  // load first file into editor if present
+  if(p.files.length){
+    document.getElementById('fileNameInput').value = p.files[0].name;
+    document.getElementById('fileContent').value = p.files[0].content;
+    current.editingFileIndex = 0;
+  } else {
+    document.getElementById('fileNameInput').value = '';
+    document.getElementById('fileContent').value = '';
+    current.editingFileIndex = null;
+  }
+  renderProjectsList(); // to highlight if needed
+}
+
+function createNewProject(){
+  const name = prompt('Nama project baru', 'New Project');
+  if(!name) return;
+  const p = { id: uid(), name: name, files: [] };
+  state.projects.unshift(p);
+  saveStateLocal(); renderProjectsList();
+  openProject(p.id);
+}
+
+function addOrUpdateFileInProject(){
+  if(!current.projectId){ toast('Pilih project terlebih dahulu'); return; }
+  const p = state.projects.find(x=>x.id===current.projectId);
+  const fname = (document.getElementById('fileNameInput').value || '').trim();
+  if(!fname){ toast('Isi nama file terlebih dahulu'); return; }
+  const content = document.getElementById('fileContent').value || '';
+  if(current.editingFileIndex !== null && p.files[current.editingFileIndex] && p.files[current.editingFileIndex].name === fname){
+    // update file
+    p.files[current.editingFileIndex].content = content;
+  } else {
+    // try find by name
+    const idx = p.files.findIndex(f=>f.name === fname);
+    if(idx >= 0){
+      p.files[idx].content = content; current.editingFileIndex = idx;
+    } else {
+      p.files.push({ name: fname, content });
+      current.editingFileIndex = p.files.length - 1;
+    }
+  }
+  saveStateLocal();
+  openProject(p.id);
+  toast('File disimpan di project (local)');
+}
+
+function downloadCurrentFile(){
+  if(!current.projectId){ toast('Pilih project'); return; }
+  const p = state.projects.find(x=>x.id===current.projectId);
+  if(current.editingFileIndex==null){ toast('Tidak ada file'); return; }
+  const f = p.files[current.editingFileIndex];
+  const blob = new Blob([f.content || ''], {type:'text/plain'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = f.name || 'file.txt'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
+  toast('Downloaded file');
+}
+
+function renameProject(){
+  if(!current.projectId){ toast('Pilih project terlebih dahulu'); return; }
+  const p = state.projects.find(x=>x.id===current.projectId);
+  const newName = prompt('Rename project', p.name);
+  if(!newName) return;
+  // Note: user earlier specified "Dilarang rename nama yang ada" — we still allow rename but show warning.
+  if(!confirm('Kamu yakin ingin mengganti nama? Perhatikan aturan: Dilarang rename nama yang ada. Lanjutkan?')) return;
+  p.name = newName;
+  saveStateLocal(); renderProjectsList(); openProject(p.id);
+  toast('Project renamed');
+}
+
+function deleteProject(projectId){
+  const idx = state.projects.findIndex(x=>x.id===projectId);
+  if(idx === -1) return;
+  // delete handle in idb if exists
+  idbDelete(projectId).catch(()=>{});
+  state.projects.splice(idx,1);
+  if(current.projectId === projectId){ current.projectId = null; current.editingFileIndex = null; document.getElementById('currentProjectTitle').textContent='(no project)'; document.getElementById('fileNameInput').value=''; document.getElementById('fileContent').value=''; }
+  saveStateLocal(); renderProjectsList(); toast('Project dihapus');
+}
+
+/* -------------------------
+   Save project to external file (per-project)
+   ------------------------- */
+async function onSaveProjectClick(projectId){
+  const p = state.projects.find(x=>x.id === projectId);
+  if(!p){ toast('Project tidak ditemukan'); return; }
+  // ensure latest edited file saved into project
+  if(current.projectId === projectId && current.editingFileIndex !== null){
+    const ed = document.getElementById('fileContent'); if(ed) p.files[current.editingFileIndex].content = ed.value;
+  }
+  // call save function
+  const ok = await saveProjectToFile(p);
+  if(ok) saveStateLocal();
+}
+
+/* Save current open project (button Save in header) */
+document.getElementById('saveBtn').addEventListener('click', async ()=>{
+  if(!current.projectId){ toast('Pilih atau buat project terlebih dahulu'); return; }
+  const p = state.projects.find(x=>x.id===current.projectId);
+  // update current editing file if any
+  if(current.editingFileIndex !== null){
+    p.files[current.editingFileIndex].content = document.getElementById('fileContent').value;
+  }
+  // if project has no handle, will prompt user to choose location (File System API)
+  const ok = await saveProjectToFile(p);
+  if(ok) saveStateLocal();
+});
+
+/* Import: open file from storage and import project */
+document.getElementById('importBtn').addEventListener('click', async ()=>{
+  try {
+    if(supportsFileSystem){
+      const [handle] = await window.showOpenFilePicker({ multiple: false, types:[{description:'JSON', accept:{'application/json':['.json']}}]});
+      if(handle) await importProjectFromFileHandle(handle);
+    } else {
+      // fallback to input file
+      const input = document.createElement('input'); input.type='file'; input.accept='application/json';
+      input.onchange = (e)=> { const f = e.target.files[0]; if(f) importProjectFromFileHandle(f); input.remove(); };
+      document.body.appendChild(input); input.click();
+    }
+  } catch(e){ console.error(e); toast('Import dibatalkan / gagal') }
+});
+
+/* Export all projects as JSON (download) */
+document.getElementById('exportBtn').addEventListener('click', ()=>{
+  const exportObj = { exportedAt: new Date().toISOString(), projects: {} };
+  state.projects.forEach(p => { exportObj.projects[p.name] = {}; p.files.forEach(f => exportObj.projects[p.name][f.name] = f.content || '') });
+  const blob = new Blob([JSON.stringify(exportObj, null, 2)], {type:'application/json'});
+  const a = document
